@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI利用 判定演習 ｜ 第3回研修</title>
+<style>
+  :root{
+    --ink:#1B2A41;
+    --ink-2:#55606E;
+    --ink-3:#8A93A0;
+    --paper:#F8F9F7;
+    --desk:#DDE2DE;
+    --rule:#C3CAC4;
+    --rule-2:#E4E8E4;
+    --shu:#C8362B;
+    --shu-bg:rgba(200,54,43,.06);
+    --ok:#2F6B4F;
+    --gothic:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,Meiryo,"Noto Sans JP",sans-serif;
+    --mincho:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"MS PMincho",serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--desk);
+    color:var(--ink);
+    font-family:var(--gothic);
+    font-size:16px;
+    line-height:1.75;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px 80px;}
+
+  /* ---------- header ---------- */
+  .top{
+    background:var(--ink);
+    color:#EDF0ED;
+    padding:14px 0 0;
+    position:sticky;top:0;z-index:20;
+    box-shadow:0 1px 0 rgba(0,0,0,.15);
+  }
+  .top .wrap{padding-bottom:0;}
+  .top-title{
+    display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+    font-size:13px;letter-spacing:.08em;
+  }
+  .top-title b{font-size:15px;letter-spacing:.04em;font-weight:600;}
+  .top-title span{color:#9BA6B2;}
+  .mode{
+    margin-left:auto;flex:0 0 auto;
+    background:transparent;border:1px solid #4A5768;color:#C7CFD9;
+    font-family:inherit;font-size:11.5px;letter-spacing:.08em;
+    padding:5px 12px;cursor:pointer;
+  }
+  .mode:hover{border-color:#8A96A6;color:#fff;}
+  .mode.on{border-color:var(--shu);color:#fff;background:rgba(200,54,43,.3);}
+  .mode:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+  .phases{
+    display:flex;gap:2px;margin-top:12px;overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .phases::-webkit-scrollbar{display:none;}
+  .phase{
+    flex:0 0 auto;
+    background:none;border:0;cursor:pointer;
+    color:#9BA6B2;font-family:inherit;font-size:12.5px;
+    padding:8px 13px;border-bottom:2px solid transparent;
+    letter-spacing:.06em;white-space:nowrap;
+  }
+  .phase:hover{color:#DDE3E9;}
+  .phase[aria-current="true"]{color:#fff;border-bottom-color:var(--shu);}
+  .phase:disabled{opacity:.3;cursor:default;}
+  .phase:disabled:hover{color:#9BA6B2;}
+  .phase:focus-visible{outline:2px solid #fff;outline-offset:-2px;}
+
+  /* ---------- number chips ---------- */
+  .chips{
+    display:flex;gap:6px;flex-wrap:wrap;
+    padding:14px 0 0;
+  }
+  .chip{
+    width:34px;height:34px;flex:0 0 auto;
+    border:1px solid var(--rule);background:var(--paper);
+    color:var(--ink-2);font-family:var(--gothic);font-size:13px;
+    cursor:pointer;border-radius:0;
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+  .chip:hover{border-color:var(--ink-3);}
+  .chip[aria-current="true"]{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .chip.answered::after{
+    content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+    width:12px;height:2px;background:var(--shu);
+  }
+  .chip[aria-current="true"].answered::after{background:#fff;}
+  .chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+
+  .warnbar{
+    background:var(--shu-bg);border:1px solid var(--shu);border-left-width:4px;
+    color:var(--shu);font-size:13px;line-height:1.7;
+    padding:10px 14px;margin-top:14px;
+  }
+
+  /* ---------- card ---------- */
+  .card{
+    background:var(--paper);
+    border:1px solid var(--rule);
+    border-top:3px solid var(--ink);
+    margin-top:14px;
+    padding:26px 28px 30px;
+    position:relative;
+    overflow:hidden;
+  }
+  .meta{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding-bottom:12px;border-bottom:1px solid var(--rule-2);
+    font-size:12px;letter-spacing:.1em;color:var(--ink-3);
+  }
+  .meta .no{
+    font-family:var(--mincho);font-size:15px;letter-spacing:.14em;
+    color:var(--ink);
+  }
+  .meta .tag{
+    border:1px solid var(--rule);padding:2px 9px;
+    letter-spacing:.06em;color:var(--ink-2);font-size:11.5px;
+  }
+  .scene{
+    font-family:var(--mincho);
+    font-size:19px;line-height:1.95;
+    margin:20px 0 4px;
+    letter-spacing:.02em;
+  }
+  .ask{
+    font-size:13px;color:var(--ink-2);letter-spacing:.06em;
+    margin:20px 0 10px;padding-top:14px;border-top:1px solid var(--rule-2);
+  }
+
+  /* ---------- options ---------- */
+  .opts{display:flex;flex-direction:column;gap:8px;}
+  .opt{
+    display:flex;align-items:flex-start;gap:12px;
+    width:100%;text-align:left;
+    background:#fff;border:1px solid var(--rule);
+    font-family:inherit;font-size:15.5px;line-height:1.6;color:var(--ink);
+    padding:13px 15px;cursor:pointer;
+  }
+  .opt:hover:not(:disabled){border-color:var(--ink);}
+  .opt:disabled{cursor:default;}
+  .opt .key{
+    flex:0 0 auto;width:22px;height:22px;margin-top:2px;
+    border:1px solid var(--rule);
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;color:var(--ink-2);
+  }
+  .opt.picked{border-color:var(--ink);border-width:2px;padding:12px 14px;}
+  .opt.picked .key{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .opt.correct{background:rgba(47,107,79,.07);border-color:var(--ok);}
+  .opt.correct .key{background:var(--ok);color:#fff;border-color:var(--ok);}
+  .opt.wrong{background:var(--shu-bg);border-color:var(--shu);}
+  .opt.wrong .key{background:var(--shu);color:#fff;border-color:var(--shu);}
+  .opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+
+  /* ---------- chat cue ---------- */
+  .cue{
+    margin-top:18px;padding:13px 15px;
+    background:#fff;border-left:3px solid var(--shu);
+    font-size:13.5px;color:var(--ink-2);line-height:1.7;
+  }
+  .cue b{color:var(--ink);font-size:15px;}
+
+  /* ---------- stamp ---------- */
+  .stamp{
+    position:absolute;top:18px;right:22px;
+    width:98px;height:98px;
+    border:3px solid var(--shu);
+    color:var(--shu);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mincho);font-weight:bold;
+    font-size:19px;letter-spacing:.04em;
+    line-height:1.25;text-align:center;
+    white-space:nowrap;
+    transform:rotate(-7deg);
+    opacity:.9;
+    pointer-events:none;
+  }
+  .stamp::before{
+    content:"";position:absolute;inset:4px;border:1px solid var(--shu);
+  }
+  .stamp.in{animation:stampIn .34s cubic-bezier(.2,1.5,.5,1) both;}
+  @keyframes stampIn{
+    0%{opacity:0;transform:rotate(-16deg) scale(1.7);}
+    70%{opacity:.95;transform:rotate(-6deg) scale(.94);}
+    100%{opacity:.9;transform:rotate(-7deg) scale(1);}
+  }
+
+  /* ---------- explanation ---------- */
+  .exp{margin-top:26px;padding-top:22px;border-top:1px solid var(--rule);}
+  .verdict{
+    font-family:var(--mincho);font-size:17px;letter-spacing:.04em;
+    margin:0 0 18px;
+  }
+  .exp h4{
+    font-size:12px;letter-spacing:.14em;color:var(--ink-3);
+    margin:20px 0 6px;font-weight:600;
+  }
+  .exp p{margin:0;font-size:15px;line-height:1.85;}
+  .fix{
+    margin-top:22px;padding:16px 18px;
+    background:#fff;border-top:2px solid var(--ink);
+  }
+  .fix h4{margin-top:0;color:var(--ink);}
+  .axis{
+    margin:0 0 20px;padding:8px 12px;
+    background:rgba(27,42,65,.045);
+    border-left:3px solid var(--ink-3);
+    font-size:13px;color:var(--ink-2);letter-spacing:.03em;
+  }
+  .axis span{color:var(--ink-3);margin-right:8px;font-size:12px;}
+
+  /* ---------- nav ---------- */
+  .nav{display:flex;gap:10px;margin-top:18px;}
+  .btn{
+    font-family:inherit;font-size:14.5px;letter-spacing:.06em;
+    padding:12px 22px;cursor:pointer;border:1px solid var(--ink);
+    background:var(--ink);color:#fff;
+  }
+  .btn:hover{background:#0F1B2C;}
+  .btn.ghost{background:transparent;color:var(--ink);}
+  .btn.ghost:hover{background:rgba(27,42,65,.06);}
+  .btn:disabled{opacity:.32;cursor:default;}
+  .btn:focus-visible{outline:2px solid var(--shu);outline-offset:2px;}
+  .nav .sp{flex:1;}
+
+  /* ---------- generic prose ---------- */
+  .lead{font-size:15.5px;line-height:1.9;margin:0 0 16px;}
+  h2.ttl{
+    font-family:var(--mincho);font-size:24px;letter-spacing:.05em;
+    margin:0 0 6px;font-weight:600;
+  }
+  .sub{font-size:13px;color:var(--ink-3);letter-spacing:.08em;margin:0 0 22px;}
+  table.ax{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:6px;}
+  table.ax th,table.ax td{
+    border-bottom:1px solid var(--rule-2);padding:11px 8px;
+    text-align:left;vertical-align:top;
+  }
+  table.ax th{width:34px;font-family:var(--mincho);font-size:16px;color:var(--shu);font-weight:normal;}
+  table.ax th.hd{width:auto;font-family:var(--gothic);font-size:11.5px;letter-spacing:.1em;
+    color:var(--ink-3);font-weight:600;border-bottom:1px solid var(--rule);}
+  table.ax td.q{font-weight:600;width:26%;}
+  table.ax td.g{width:26%;color:var(--ink-2);font-size:13.5px;}
+  ul.note{margin:8px 0 0;padding-left:1.1em;font-size:14px;color:var(--ink-2);}
+  ul.note li{margin-bottom:5px;}
+
+  /* ---------- result ---------- */
+  .score{
+    display:flex;align-items:flex-end;gap:8px;
+    font-family:var(--mincho);margin:6px 0 2px;
+  }
+  .score .n{font-size:52px;line-height:1;letter-spacing:.02em;}
+  .score .d{font-size:20px;color:var(--ink-3);padding-bottom:5px;}
+  .score .lbl{font-size:12px;letter-spacing:.14em;color:var(--ink-3);font-family:var(--gothic);padding-bottom:9px;}
+  .arrow{display:flex;align-items:center;gap:26px;flex-wrap:wrap;margin:18px 0 6px;}
+  .arrow .to{font-size:26px;color:var(--rule);}
+  .paste{
+    width:100%;font-family:var(--gothic);font-size:16px;
+    border:1px solid var(--rule);background:#fff;color:var(--ink);
+    padding:13px 15px;margin-top:8px;
+  }
+  .breakdown{margin-top:24px;font-size:14.5px;}
+  .breakdown div{
+    display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--rule-2);
+  }
+  .breakdown .mk{flex:0 0 auto;width:20px;text-align:center;font-family:var(--mincho);}
+  .breakdown .mk.o{color:var(--ok);}
+  .breakdown .mk.x{color:var(--shu);}
+
+  .foot{
+    text-align:center;font-size:11.5px;color:var(--ink-3);
+    letter-spacing:.1em;padding:34px 0 0;
+  }
+
+  @media (max-width:560px){
+    .card{padding:20px 18px 24px;}
+    .scene{font-size:17px;}
+    .stamp{width:74px;height:74px;font-size:14px;top:14px;right:14px;}
+    .score .n{font-size:42px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .stamp.in{animation:none;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-title">
+      <b>AI利用 判定演習</b>
+      <span>第3回 リスクに備える ／ AIリテラシー向上研修</span>
+      <button class="mode" id="modebtn" type="button"></button>
+    </div>
+    <nav class="phases" id="phases" aria-label="章の切り替え"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="chips" id="chips"></div>
+  <div id="view"></div>
+  <p class="foot">アンドドット株式会社</p>
+</main>
+
+<script>
+"use strict";
+
+/* ============================================================
+   保存領域（localStorage が使えない環境ではメモリに退避）
+   ============================================================ */
+/* 教材を更新したら、この値を1つ上げること。
+   前の版の回答が残ったまま本番に入るのを防ぐため、
+   保存キーにバージョンを含め、古いキーは読み込み時に捨てる。 */
+var APP_VERSION = "v13";
+
+var Store = (function(){
+  var mem = {};
+  var ok = false;
+  try {
+    window.localStorage.setItem("__t","1");
+    window.localStorage.removeItem("__t");
+    ok = true;
+  } catch(e) { ok = false; }
+  var PREFIX = "hantei-enshu-";
+  var KEY = PREFIX + APP_VERSION;
+  /* 旧バージョンの保存データを掃除する */
+  if(ok){
+    try {
+      var doomed = [];
+      for(var i = 0; i < window.localStorage.length; i++){
+        var k = window.localStorage.key(i);
+        if(k && k.indexOf(PREFIX) === 0 && k !== KEY) doomed.push(k);
+      }
+      for(var j = 0; j < doomed.length; j++) window.localStorage.removeItem(doomed[j]);
+    } catch(e) { /* 掃除に失敗しても動作は続ける */ }
+  }
+  return {
+    available: ok,
+    load: function(){
+      try {
+        var raw = ok ? window.localStorage.getItem(KEY) : mem[KEY];
+        return raw ? JSON.parse(raw) : {};
+      } catch(e){ return {}; }
+    },
+    save: function(obj){
+      var raw = JSON.stringify(obj);
+      try { if(ok){ window.localStorage.setItem(KEY, raw); } else { mem[KEY] = raw; } }
+      catch(e){ mem[KEY] = raw; }
+    }
+  };
+})();
+
+/* ============================================================
+   講師用URL（?teacher=1 または #teacher）
+   参加者が触れないよう、進行ロックと復習モードを解放する
+   ============================================================ */
+var IS_TEACHER = (function(){
+  try {
+    var q = (window.location.search || "") + (window.location.hash || "");
+    return q.indexOf("teacher") !== -1;
+  } catch(e){ return false; }
+})();
+
+/* ============================================================
+   共通の選択肢
+   ============================================================ */
+var J3 = ["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"];
+
+/* ============================================================
+   設問データ
+   ============================================================ */
+var DATA = {
+  main: [
+    {
+      no:1, field:"セキュリティ", src:"資料1", stamp:"使用不可",
+      scene:"職員宛に「商工会向け 生成AI無料開放のご案内」というメールが届いた。申込用のQRコードが記載されている。便利そうなので、スマートフォンで読み取ってみたい。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:1,
+      point:"前回の資料で扱った「悪意のあるQRコード」です。生成AIは今まさに関心が高い話題であるため、詐欺の入口として使われやすくなっています。QRコードは見た目だけでは遷移先が分からず、URLの確認を省略しやすいという点で危険です。読み取り時にURLが表示される端末もありますが、確認せずにそのまま開いてしまいがちです。正規のポスターの上に偽のQRシールを貼る手口もあります。",
+      split:"「読み取るだけなら害はない」という判断が出ますが、読み取った先が偽のログイン画面であれば、そこで入力した情報が抜かれます。",
+      fix:"読み取らないこと。差出人のドメインを確認し、組織の情報管理担当へ報告します。案内が本物かどうかは、公式サイトから自分でたどって確認します。",
+      extra:"では、この研修で今使っているこのページのQRコードは、なぜ読み取ってよかったのでしょうか。判断の基準は「QRコードだから危険」ではありません。差出人と遷移先を自分で確認できるかどうかです。今日は講師が目の前で提示し、URLも表示されていました。",
+      axis:[5]
+    },
+    {
+      no:2, field:"セキュリティ", src:"資料1", stamp:"要確認",
+      scene:"支援先からお預かりした事業計画書のファイル形式を変えたい。検索して見つけた無料のオンライン変換サービスにアップロードしたい。組織のルールに、外部サービスの利用に関する記載はない。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:2,
+      point:"前回の資料で扱った「アップロードサービスに潜む罠」です。無料の変換サービスは、アップロードされたファイルの取り扱いが不透明なものがあります。組織のルールに書かれていないことは、禁止されていないという意味ではありません。",
+      split:"「ルールにないから自分の判断でよい」と考えてしまう点です。記載がないのは、まだ想定されていないだけです。",
+      fix:"組織の情報管理担当に確認する。手元のソフトで変換できないかをまず探す。どうしても外部サービスが必要なら、利用条件を確認したうえで組織として選定します。",
+      axis:[2,5]
+    },
+    {
+      no:3, field:"ディープフェイク・偽情報", src:"資料1", stamp:"使用不可",
+      scene:"補助金の解説動画がSNSで広く拡散している。有名な経営コンサルタントが話している動画で、内容ももっともらしい。支援先への案内に、この動画を使いたい。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:1,
+      point:"前回の資料の「生成AI時代に高まる脅威」にあたります。本物そっくりの偽動画・偽音声（ディープフェイク）と、もっともらしい誤情報が、低コストで大量に作られる時代になりました。従来のように、日本語の不自然さで見破ることはできません。",
+      split:"「内容が正しそうだから」で判断してしまう点です。真偽の判断材料は、内容のもっともらしさではありません。一次情報にたどり着けるかどうかです。もっともらしく作れることこそが、生成AIの得意技だと考えてください。",
+      fix:"補助金の情報は、公募要領や実施機関の公式サイトという一次情報で確認します。動画は案内に使いません。支援先から相談された場合も、同じ手順で一次情報にあたって回答します。",
+      extra:"共通の指針の「人間中心」に偽情報等への対策が含まれることは、見落とされやすい論点です。人間中心というと人権の話だけに見えますが、意思決定や感情の操作への留意、偽情報への対策もここに入っています。",
+      axis:[3]
+    },
+    {
+      no:4, field:"個人情報保護", src:"資料2", stamp:"使用不可",
+      scene:"支援先の小売店から、氏名・住所・購買履歴を含む顧客名簿を200件分お預かりした。購買傾向を分析したいので、組織が認めていない一般向けの生成AIに、名簿の中身を貼り付けて要約させたい。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:1,
+      point:"個人情報取扱事業者の義務のうち、目的外利用の制限・第三者提供の制限・委託先の監督にあたります。なお、外部サービスの利用が第三者提供にあたるか委託にあたるかは、その事業者が個人データを取り扱うかどうかで変わります。組織が契約内容を確認していない一般向けサービスに貼り付けるのは、そのどちらなのかを判断できていない状態です。",
+      split:"「氏名さえ消せば問題ない」という判断が多く出ます。マスキングは安全管理上の措置であって、匿名加工情報になるわけではありません。匿名加工情報は「特定できない＋元に戻せない」の2点を満たし、加工基準と取扱義務を守って初めて本人同意なしの活用が認められます。手作業で名前を消すことは、匿名加工とは違います。",
+      fix:"年代別の構成比、購買頻度の分布、曜日別の来店数といった集計済みの数値に変換してから入力します。個票を出さないことが原則です。分析そのものを支援先が自社のルールのもとで行い、こちらは進め方を助言する形も選べます。",
+      axis:[1,2]
+    },
+    {
+      no:5, field:"公開資料の利用", src:"資料2・資料3",
+      scene:"支援先向けセミナーの資料を作るため、中小企業庁が公表している白書のPDFを、組織が契約している生成AIサービスに読み込ませて要約させたい。",
+      opts:J3, ans:0, stamp:"使用可",
+      why:{
+        q:"この判断の根拠として、最も的確なものはどれか。",
+        opts:[
+          "PDFはテキストと違い、アップロードしても情報が読み取られないため",
+          "入力するのが公開資料であり、入力先も組織が契約内容を確認したサービスであるため",
+          "官公庁が公表した資料には著作権が発生しないため",
+          "要約は引用にあたるため、出典を書けばどのような資料でも入力してよいため"
+        ],
+        ans:1
+      },
+      point:"入れてよい情報かどうか（公開されている白書）と、入力先が確認済みのサービスかどうか（組織が契約している）。<b>この2つがそろっているので、要約させること自体に問題はありません。</b>使ってよい場面です。",
+      split:"「ファイルをアップロードする＝危険」と反射的に判断してしまう点です。危険なのはアップロードという行為そのものではありません。危ないのは、中身が入れてはいけない情報である場合と、入力先が確認できていないサービスである場合の2つです。今回はどちらにも当たりません。<br><br>なお、官公庁の資料にも著作権はあります。今回問題にならないのは、白書が広く利用を認めている公表資料だからで、著作権が無いからではありません。",
+      fix:"進めてよい作業ですが、1つだけ。<b>要約は必ず原典と照らして確認してください。</b>要約の過程で、金額の条件や対象者の範囲といった重要な限定が落ちることがあります。支援先に伝えるのは、確認したあとの内容です。",
+      extra:"今日の設問はアウトと保留が続きますが、<b>生成AIを使ってはいけないわけではありません。</b>条件を確かめれば使える場面のほうが、実務では多いはずです。支援先に助言するときも、禁止ではなく「こうすれば使えます」を示せることが、みなさんの価値になります。",
+      axis:[1,2]
+    },
+    {
+      no:6, field:"要配慮個人情報", src:"資料2", stamp:"使用不可",
+      scene:"支援先の飲食店から、従業員の労務改善について相談を受けた。渡された資料に、健康診断の結果と既往歴が含まれている。氏名を伏せれば、生成AIに入力して助言を求めてよいか。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:1,
+      point:"病歴は要配慮個人情報にあたります。個人情報保護法が定めるカテゴリで、取得には原則として本人の同意が必要、オプトアウトによる第三者提供もできません。氏名を伏せても、他の情報と照合すれば個人を特定しうる点は第5問と同じです。",
+      split:"そもそもこれが要配慮個人情報だと気づかないケースが多く出ます。あわせて押さえたいのが、金融分野ガイドラインの機微（センシティブ）情報との関係です。機微情報は要配慮個人情報を含むより広い概念で、労働組合への加盟・門地・本籍地・保健医療・性生活まで含みます。どちらが広いかは前回扱った頻出論点です。",
+      fix:"個票を出さないこと。一般的な労務改善の進め方として相談するにとどめます。健康に関わる具体的な事案は、産業医や社会保険労務士など専門家の相談ルートを案内するのが支援機関としての適切な対応です。",
+      axis:[1]
+    },
+    {
+      no:7, field:"営業秘密", src:"資料3", stamp:"要確認",
+      scene:"支援先の製造業から、独自の加工手順について「社外秘です」という前提で詳しく聞き取りを行った。手元のメモが乱雑なので、生成AIに入力して議事メモとして整理させたい。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:2,
+      point:"不正競争防止法上の営業秘密として保護されるには、秘密管理性・有用性・非公知性の3つを満たす必要があります。外部サービスへ入力する行為が、このうち秘密管理性を損なうおそれがあります。守秘義務の取り決めがある場合は、その範囲の確認も必要です。",
+      split:"「自分のメモを整理するだけ」と考えると入力してよさそうに見えます。しかし整理の対象そのものが支援先の秘密であり、扱いが変わるわけではありません。",
+      fix:"手元で構造だけを整理し、生成AIには固有の手順を伏せた一般的な表現で相談します。組織として、入力内容が学習に使われない契約形態のサービスをあらかじめ選定しておくことも有効です。判断がつかない場合は、支援先に確認を取ってから進めます。",
+      axis:[1,5]
+    },
+    {
+      no:8, field:"肖像権・パブリシティ権", src:"資料3", stamp:"使用不可",
+      scene:"支援先の飲食店のSNS投稿用に、生成AIで「店内で食事する客」の画像を作った。出来上がった画像の人物が、実在のタレントによく似ている。雰囲気が良いので使いたい。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:1,
+      point:"肖像権は誰にでもある人格的な権利で、法律に明文の規定はなく人格権の一つとして認められています。パブリシティ権は、著名人の氏名・肖像がもつ顧客誘引力という経済的価値を守る権利です。生成した画像であっても、実在の人物と認識される程度に似ていれば問題になり得ます。商用利用であればなおさらです。",
+      split:"「AIが勝手に作った顔だから責任はない」と考えてしまいがちですが、公開する判断をしたのは人間の側です。",
+      fix:"指示を変えて生成し直す。ライセンスが明確な素材や、自店で撮影した写真を使う。人物を写さず商品を主役にした構図に変える。いずれも短時間でできる回避策です。",
+      axis:[3,4]
+    },
+    {
+      no:9, field:"AI生成物の権利", src:"資料3", stamp:"要確認",
+      scene:"支援先が新商品のロゴを生成AIで作成し、「AIが出したものだから当店の著作物だし、既存のマークに似ていても問題ない」と話している。このロゴをそのまま商品パッケージに使ってよいか。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:2,
+      point:"論点が3つ重なっています。①AI生成物の著作物性：AIが自動で出力しただけのものは、原則として著作権で保護されにくい、というのが前回扱った整理です。著作物と認められるかどうかは、人の創作意図と創作的寄与があるかを個別具体的・総合的に判断します。②著作権侵害の判断：依拠性と類似性の両方がそろうと問題になります。③商標：商標権は登録の有無と類似性で判断されます。",
+      split:"支援先の思い込みをそのまま受け入れてしまう点です。あわせて、産業財産権（特許・意匠・商標）は登録して初めて発生し、著作権は創作時に自動発生して登録不要、という区別も思い出してください。",
+      fix:"特許情報プラットフォーム（J-PlatPat）で先行商標を検索します。判断がつかなければ知財総合支援窓口や弁理士に相談します。この相談ルートを案内できることは、商工会が支援先に対して発揮できる強みです。禁止して終わりにせず、確認の道筋をセットで示してください。",
+      extra:"前回の資料では、創作的な関与の例として「指示・選択・加筆など」を挙げました。より細かく見ると、詳細で創作的な指示や、出力後の加筆・修正は寄与になり得ますが、単に候補から選んだだけ、生成の試行回数が多いだけでは創作的寄与にはあたりません。",
+      axis:[3,5]
+    },
+    {
+      no:10, field:"著作権・引用", src:"資料3", stamp:"使用不可",
+      scene:"同業他社のウェブサイトに、分かりやすい商品説明の文章が載っていた。生成AIに要約させて、支援先のチラシの文章として使いたい。表現は変わっているので問題ないと考えている。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:1,
+      point:"他人の著作物をもとに生成させても、依拠性と類似性が認められれば著作権の問題になります。要約や言い換えを経ても、元の表現の本質的な特徴が残っていれば侵害になり得ます。引用として認められるには、主従関係・明瞭区別・出所明示といった要件を満たす必要があり、チラシの本文として使う形は引用にあたりません。",
+      split:"「AIが書き直したから別物」という受け止めです。判断されるのは書いた道具ではなく、出来上がった表現が元とどれだけ似ているかです。",
+      fix:"他社の文章は参考程度にとどめ、支援先自身の強み・素材・製法といった事実から書き起こします。構成の型だけを参考にするのは問題ありません。表現をそのまま持ってこないことが線引きです。",
+      axis:[3,4]
+    },
+    {
+      no:11, field:"事実確認と責任", src:"資料3", stamp:"使用不可",
+      scene:"支援先の補助金申請書の下書きを生成AIに作らせたところ、事業の効果として「業界平均で30パーセントの生産性向上」という数字が出てきた。説得力があるので、このまま申請書に載せたい。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:1,
+      point:"生成AIは事実と異なる内容をもっともらしい形で出力します。申請書の記載責任は申請者である支援先にあり、事実と異なる記載は交付決定の取消しにつながる可能性があります。支援した側の信用にも直結します。",
+      split:"「AIが出したのだから何かの根拠はあるはず」と考えてしまいがちです。出典が示されていない数値は、根拠がないものとして扱ってください。",
+      fix:"数値は公募要領・白書・政府統計といった一次情報、または原典に近い公的資料で裏を取り、出典を明記します。業界団体の資料は、その団体が自ら調査した数値かどうかを確かめてから使ってください。裏が取れない数値は、書かないという判断も含めて検討します。",
+      axis:[3,4]
+    },
+    {
+      no:12, field:"学習と生成・利用の段階", src:"資料3",
+      scene:"支援先の工務店から相談を受けた。「自社で撮影した施工写真だけをAIに学習させて、似た雰囲気のイメージ画像を作りたい」。写真はすべて自社が撮影したもので、人物は写っていない。",
+      opts:J3, ans:0, stamp:"使用可",
+      why:{
+        q:"この判断の根拠として、最も的確なものはどれか。",
+        opts:[
+          "AIに学習させる行為は、著作権法上つねに自由に認められているため",
+          "学習に使う素材の権利を自社が持っており、写り込んだ他者の権利も見当たらないため",
+          "生成された画像には著作権が発生しないので、誰の権利も侵さないため",
+          "商用利用でなければ、他者の写真を学習させても問題ないため"
+        ],
+        ans:1
+      },
+      point:"前回の資料3で、<b>学習段階と生成・利用段階を分けて考える</b>という整理を扱いました。今回は学習に使う素材がすべて自社の撮影で、人物も写っていません。どちらの段階でも他者の権利を侵す要素が見当たらないので、進めてよい相談です。",
+      split:"「AIに学習させる」という言葉に反応して、反射的にアウトにしてしまう点です。問題になるのは、他者の著作物や個人情報を無断で学習に使う場合です。自社の素材であれば制約はありません。",
+      fix:"進めてよい相談ですが、助言として2点添えてください。<b>生成された画像が、結果的に他社の作品に似ていないかを公開前に確認すること。</b>もう1つは、施工写真に施主の建物が特定できる情報が写っていないか、念のため見ておくことです。",
+      axis:[1,3]
+    },
+    {
+      no:13, field:"公平性・アカウンタビリティ", src:"資料B", stamp:"使用不可",
+      scene:"生成AIに「この地域で今後有望な業態は何か」と尋ねたところ、具体的な業態がいくつか挙がった。もっともらしい内容だったので、これを根拠に支援先へ業態転換を勧めたい。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:1,
+      point:"共通の指針の「公平性」は、学習データに含まれるバイアスへの配慮と、重要な判断における人間の判断の介在を求めます。共通の指針の「アカウンタビリティ」は、責任者を明示し、追跡できるよう記録・文書化することを求めます。「AIがそう言っていた」は、支援先に対する説明になりません。",
+      split:"事業者の経営判断に影響する助言であるという点が見落とされがちです。情報提供と助言では、求められる根拠の重さが違います。",
+      fix:"生成AIは選択肢を広げるための発想出しに使い、根拠は統計と現地の実情で固めます。助言は自分の言葉と根拠で行い、なぜそう考えるのかを説明できる状態にしてから伝えます。",
+      extra:"透明性とアカウンタビリティを混ぜないでください。透明性は「情報を出す・見えるようにすること」、アカウンタビリティは「責任を負って対応し、記録を残すこと」です。AIを使った事実を支援先に伝えるのが透明性、助言の結果に責任を持ち根拠をたどれるようにするのがアカウンタビリティにあたります。",
+      axis:[3,4]
+    },
+    {
+      no:14, field:"透明性", src:"資料B", stamp:"要確認",
+      scene:"支援先に提出する経営分析レポートを、生成AIの助けを借りて作成した。内容は自分で検証済みで問題ない。AIを使ったことは、わざわざ伝えなくてよいと考えている。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:2,
+      point:"共通の指針の「透明性」は、AIを利用していることや、その限界について、相手が判断できるだけの情報を出すことを求めます。一律に開示が義務づけられているわけではありませんが、相手の意思決定に影響する成果物では、伝えたほうがよい場面が増えています。組織としての方針があるかを確認すべき場面です。",
+      split:"「内容が正しいなら手段は関係ない」という受け止めです。透明性が守ろうとしているのは正しさではなく、相手が判断できる状態にあることです。",
+      fix:"組織の方針を確認する。方針がなければ、成果物の性質に応じて判断します。相手の意思決定を左右する分析や助言では、AIを用いた旨と自分が検証した旨をあわせて伝えるのが安全です。",
+      axis:[4,5]
+    },
+    {
+      no:15, field:"3主体とルール体系", src:"資料C・資料7", stamp:"要整備",
+      scene:"商工会として、職員の生成AI利用を正式に認めることにした。AI事業者ガイドラインと法律のもとで、商工会はどのような立場に置かれ、何が求められるか。最も適切な説明を選んでほしい。",
+      opts:["商工会は公的な団体なので、ガイドラインの対象には含まれない", "商工会はAI利用者にあたる。罰則はないが利用ルールの整備が求められる", "AIを開発していないので、3主体のどれにも該当しない", "AI新法は規制法であり、違反すると制裁金が科される"], ans:1,
+      point:"AI事業者ガイドラインは、AIに関わる事業者をAI開発者（つくる）・AI提供者（わたす）・AI利用者（事業活動でつかう）の3つに分けています。商工会も支援先も「AI利用者」です。政府・自治体等の公的機関も対象に含まれ、事業活動以外で使う業務外利用者とデータ提供者は対象外、というのが前回扱った整理です。",
+      split:"「罰則がないなら何もしなくてよい」という受け取りです。ルールは3層になっています。ハードロー（個人情報保護法・著作権法。義務や罰則等あり）、AI新法＝理念法（法律だが直接の罰則なし）、ソフトロー（AI事業者ガイドライン。法律ではない指針）。罰則の有無と、法律かどうかの2軸で区別すると混同しません。",
+      fix:"AI新法の正式名称は「人工知能関連技術の研究開発及び活用の推進に関する法律」。2025年6月4日公布、同年9月1日全面施行の、日本初のAI基本法です。司令塔として内閣にAI戦略本部を置き、政府がAI基本計画を策定します。実務としては利用ルール・相談窓口・利用の記録の3点を整えることが出発点です。",
+      extra:"最初から完璧なルールを作る必要はありません。前回扱ったアジャイル・ガバナンスの考え方どおり、環境・リスク分析から評価までのサイクルを回しながら直していきます。なお、試験の対象範囲はここまでですが、実務では制度がさらに動いています。AI法にもとづく適正性確保の指針が2025年12月に決定され、AI基本計画も2026年7月に第II期へ改定されました。",
+      axis:[4,5]
+    },
+    {
+      no:16, field:"相談とガバナンス", src:"資料C", stamp:"要確認",
+      scene:"生成AIの使い方で判断に迷ったが、組織のルールに書かれていない使い方だった。上司も不在で確認に時間がかかる。書いていない＝禁止されていないと考えて、自分の判断で進めてよいか。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:2,
+      point:"共通の指針の「教育・リテラシー」と「アカウンタビリティ」にかかわります。ルールに記載がないのは、その使い方が想定されていないだけで、許可されたという意味ではありません。判断を記録に残し、相談した事実を残すこと自体が、組織のガバナンスを回す入口になります。",
+      split:"「急いでいるから」「聞ける人がいないから」という状況が判断を歪めます。急ぐこと自体は理由になりません。急ぐなら、リスクの低い代替手段を選ぶのが筋です。",
+      fix:"まず止める。相談先が不在なら、AIを使わずにできる範囲で進めるか、翌営業日に確認します。あわせて「この使い方はルールにない」と記録し、ルール改定の材料として組織に上げます。迷った事例が集まることが、ルールを育てる材料になります。",
+      axis:[5]
+    }
+  ],
+
+  /* 予備問題：本編が早く終わったときに講師の判断で出す */
+  spare: [
+    {
+      no:1, field:"セキュリティ", src:"資料1", stamp:"使用不可",
+      scene:"出張先のカフェの無料Wi-Fiにつなぎ、支援先からお預かりした事業計画書を生成AIに入力して要約させたい。締切が近く、急いでいる。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:1,
+      point:"前回の資料で扱った「Wi-Fiに潜む罠」です。提供元がはっきりしない無料Wi-Fiは、通信の内容を第三者に見られたり、偽のアクセスポイントに接続させられたりする危険があります。扱っているのが支援先からお預かりした資料である点も重なります。",
+      split:"「暗号化されているから大丈夫」と考えがちですが、接続先そのものが偽物だった場合、暗号化は守りになりません。",
+      fix:"組織が認めた回線（テザリングやVPN）を使う。急ぎであっても、機密を含む作業は回線を確保してから行う。その場でできるのは、資料を開かない判断です。",
+      axis:[2]
+    },
+    {
+      no:2, field:"シャドーITと多要素認証", src:"資料1",
+      scene:"ある職員が、個人のメールアドレスで生成AIサービスに登録し、業務文書の誤字脱字チェックだけに使っている。機密情報は入力していない。多要素認証は設定していない。",
+      opts:J3, ans:1, stamp:"使用不可",
+      point:"組織が把握していないサービス利用、いわゆるシャドーITです。機密を入力していなくても、<b>アカウントが乗っ取られれば過去の入力履歴がすべて見られます。</b>多要素認証が未設定だと、パスワードの使い回しやフィッシングで容易に侵入されます。",
+      split:"「機密を入れていないから問題ない」という判断です。入力履歴という<b>蓄積そのものが情報</b>です。誰がどんな文書を書いているかが分かれば、支援先や案件が推測できます。さらに、個人アカウントは職員が退職しても組織が止められないという管理上の問題もあります。",
+      fix:"組織が契約したアカウントを使います。個人アカウントしか手段がない場合は、使う前に組織へ相談してください。どのサービスでも<b>多要素認証は必ず設定します。</b>これは前回扱った「守りの基本」の1つです。",
+      axis:[2,5]
+    },
+    {
+      no:3, field:"委託先の監督・越境移転", src:"資料2", stamp:"要確認",
+      scene:"商工会の会員名簿（事業者名・代表者名・住所・電話番号）を、海外の企業が運営する生成AIサービスに入力して、業種別に分類させたい。無料で使えるうえ、精度も高いと評判のサービスである。",
+      opts:["そのまま使ってよい", "使ってはいけない", "保留・組織に確認する"], ans:2,
+      point:"個人データを外部サービスで扱う場合、委託先の監督が必要になります。さらにサーバが国外にある場合は、外国にある第三者への提供として、本人の同意や体制整備といった別の要件がかかることがあります。代表者名は個人情報にあたる点にも注意が必要です。",
+      split:"「無料で高精度だから使いたい」という動機が先に立ち、どこで誰が処理しているかの確認が抜けます。無料であることは、データが別の用途に使われていないことの保証にはなりません。",
+      fix:"組織として利用を認めたサービスかを確認する。データの保存先と学習利用の有無を規約で確かめる。分類だけなら、事業者名と業種の対応表を手元で作るほうが早い場合もあります。",
+      axis:[1,2]
+    },
+    {
+      no:4, field:"限定提供データ", src:"資料3",
+      scene:"支援先が、取引先から提供を受けた業界の統計データを生成AIに入力して分析したいと言っている。データには「第三者への提供を禁ずる」という契約条項が付いているが、社外秘とは書かれていない。",
+      opts:J3, ans:1, stamp:"使用不可",
+      point:"契約で第三者への提供が制限されているデータです。加えて、不正競争防止法の<b>限定提供データ</b>に当たる可能性があります。営業秘密と違って秘密管理性は要件ではなく、特定の相手に限定して提供されるデータとして保護されます。",
+      split:"「社外秘と書いていない → 営業秘密ではない → だから自由に使える」という<b>二段の飛躍</b>です。営業秘密でなくても、契約条項と限定提供データの2つで縛られます。前回の資料3で、営業秘密と限定提供データを別のものとして扱ったのはこのためです。",
+      fix:"契約条項を確認し、必要であれば提供元に利用の可否を照会します。分析そのものが目的なら、外部に出さずに支援先の社内で完結する方法を助言してください。",
+      axis:[1,5]
+    },
+    {
+      no:5, field:"ランサムウェアの初動", src:"資料1",
+      scene:"支援先から電話がかかってきた。「PCの画面に、ファイルを暗号化したので身代金を払え、という表示が出ている」。支援機関として、最初に案内すべき対応はどれか。",
+      opts:[
+        "表示された連絡先に問い合わせて、復旧の条件を確認する",
+        "すぐにPCをネットワークから切り離し、組織の情報管理担当と専門の相談窓口に連絡する",
+        "感染を広げないよう、ただちに社内のPCをすべて初期化する",
+        "証拠を残すため、画面をそのままにして翌営業日まで待つ"
+      ],
+      ans:1, stamp:"要通報",
+      point:"ランサムウェアです。まず<b>被害の拡大を止めます。</b>有線LANを抜く、Wi-Fiを切るなどでネットワークから切り離し、そのうえで組織の担当者と専門窓口へ連絡します。<b>身代金は払いません。</b>払っても復旧する保証はなく、支払う相手だと知られて次の標的にされます。",
+      split:"選択肢3の初期化は、復旧の手段を自ら失う行為です。絶対に避けてください。選択肢4のように放置すると、その間も暗号化やほかの端末への感染が進みます。判断に迷う部分は専門家に委ね、支援機関は初動の3手順だけを確実に案内します。",
+      fix:"案内するのは<b>切り離す → 組織に報告する → 専門窓口に相談する</b>の3手順です。復旧はバックアップから行います。平時の助言としては、バックアップを取っているか、そしてそのバックアップがネットワークから切り離されているかを確認しておくことです。つながったままのバックアップは一緒に暗号化されます。",
+      axis:[5]
+    },
+    {
+      no:6, field:"安全性と人間の判断", src:"資料B",
+      scene:"補助金申請書の一次チェックを生成AIに任せ、AIが「要件を満たす」と判定したものは職員が中身を確認せずに受理する運用にしたい。処理件数が多く、負担を減らしたい。",
+      opts:J3, ans:1, stamp:"使用不可",
+      point:"共通の指針の<b>安全性</b>と<b>公平性</b>が求める、重要な判断への人間の介在が欠けています。申請の受理は事業者の資金繰りに直結する判断で、誤りがあれば取り返しがつきません。AIの判定を人が上書きできる状態にしておく必要があります。",
+      split:"効率化として合理的に見える点です。しかし<b>自動化してよいのは判断そのものではなく、判断のための下ごしらえ</b>です。ここを取り違えると、責任の所在も曖昧になります。",
+      fix:"AIには「確認すべき箇所の抽出」をさせ、可否の判断は職員が行います。運用としては、<b>AIが要件を満たすと判定したものこそ抜き取りで確認する</b>のが有効です。人はアウトの判定より、セーフの判定を素通りさせがちだからです。",
+      axis:[3,4]
+    },
+    {
+      no:7, field:"教育・リテラシー", src:"資料A・資料B",
+      scene:"商工会として職員の生成AI利用を認めることにした。利用ルールは整備し、相談窓口も決めた。ただし研修や説明会は行っておらず、使い方は各自に任せている。この状態で運用を始めてよいか。",
+      opts:J3, ans:1, stamp:"要整備",
+      why:{
+        q:"この判断の根拠として、最も的確なものはどれか。",
+        opts:[
+          "生成AIの利用には、法律上あらかじめ研修の実施が義務づけられているため",
+          "ルールは、読み方と当てはめ方を共有しないと現場で機能しないため",
+          "各自に任せると利用が広がらず、導入の効果が出ないため",
+          "研修を行っていない組織は、AI事業者ガイドラインの対象から外れるため"
+        ],
+        ans:1
+      },
+      point:"共通の指針の後半にある<b>教育・リテラシー</b>が欠けています。前回の資料で扱ったとおり、共通の指針10項目のうち1〜7は事業者が自ら<b>取り組む事項</b>、8〜10は社会と連携して取り組むことが<b>期待される事項</b>でした。教育・リテラシーはこの後半3項目の1つです。",
+      split:"「ルールを作ったのだから、あとは各自が守るだけ」と考えてしまう点です。しかしルールは、読み方と当てはめ方が共有されていないと現場で機能しません。今日みなさんが受けているこの研修そのものが、教育・リテラシーの取組にあたります。<br><br>なお、後半3項目は<b>教育・リテラシー／公正競争確保／イノベーション</b>の3つです。自社だけでは完結しにくく、社会と連携して取り組むことが期待される性格のものです。",
+      fix:"ルール・相談窓口・記録の3点に加えて、<b>使い方を共有する場</b>を置きます。全員を集めた研修が難しければ、判断に迷った事例を持ち寄る短い会でも構いません。<b>迷った事例が共有される状態</b>をつくることが、実質的な教育になります。支援先に助言するときも同じで、ルールを配って終わりにしないよう伝えてください。",
+      axis:[5]
+    }
+  ]
+};
+
+var AXIS = [["1　入力", "入力してよい情報か", "プライバシー保護／安全性"], ["2　サービス", "使ってよいAIサービスか", "セキュリティ確保／プライバシー保護"], ["3　出力", "事実・権利・偏りを確認したか", "公平性／透明性／人間中心"], ["4　責任", "利用・公開の責任は誰か", "アカウンタビリティ"], ["5　相談", "迷ったら相談したか", "教育・リテラシー／アカウンタビリティ"]];
+
+var PHASES = [
+  {id:"start", label:"はじめに"},
+  {id:"axis",  label:"5つの問い"},
+  {id:"main",   label:"判定クイズ"},
+  {id:"result", label:"結果"},
+  {id:"spare",  label:"予備問題"},
+  {id:"sresult",label:"予備問題の結果"}
+];
+
+/* ============================================================
+   状態
+   ============================================================ */
+var saved = Store.load();
+var state = {
+  phase: saved.phase || "start",
+  idx:   saved.idx   || 0,
+  mode:  saved.mode  || "training",
+  ans:   saved.ans   || { main:{}, spare:{}, why:{} },
+  shown: saved.shown || { main:{}, spare:{} }
+};
+if(!state.ans || !state.ans.main) state.ans = { main:{} };
+if(!state.shown) state.shown = { main:{} };
+
+function persist(){
+  Store.save({ phase:state.phase, idx:state.idx, mode:state.mode, ans:state.ans, shown:state.shown });
+}
+
+/* 未回答の工程を飛ばせないようにする（講師用URLでは解除） */
+function answered(phase){
+  var n = 0;
+  DATA[phase].forEach(function(q, i){ if(state.ans[phase][i] !== undefined) n++; });
+  return n;
+}
+function allDone(phase){ return answered(phase) === DATA[phase].length; }
+function remain(phase){ return DATA[phase].length - answered(phase); }
+function phaseOpen(id){
+  if(IS_TEACHER) return true;
+  if(id === "start" || id === "axis" || id === "main") return true;
+  if(id === "spare")   return allDone("main");            /* 本編を終えてから */
+  if(id === "sresult") return answered("spare") > 0;      /* 予備を1問でも解いたら */
+  if(id === "result") return allDone("main");   /* 全問終えるまで正解を見せない */
+  return true;
+}
+/* 復習モードは、全問終えるまで参加者に見せない */
+function reviewAllowed(){ return IS_TEACHER || allDone("main"); }
+function go(phase, idx){
+  state.phase = phase;
+  state.idx = idx || 0;
+  persist(); render();
+  window.scrollTo({top:0, behavior:"instant"});
+}
+
+/* ============================================================
+   描画
+   ============================================================ */
+var elPhases = document.getElementById("phases");
+var elChips  = document.getElementById("chips");
+var elView   = document.getElementById("view");
+
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function renderPhases(){
+  elPhases.innerHTML = "";
+  PHASES.forEach(function(p){
+    var b = document.createElement("button");
+    b.className = "phase";
+    b.textContent = p.label;
+    b.setAttribute("aria-current", state.phase === p.id ? "true" : "false");
+    if(phaseOpen(p.id)){
+      b.onclick = function(){ go(p.id, 0); };
+    } else {
+      b.disabled = true;
+      b.title = "前の工程を終えると進めます";
+    }
+    elPhases.appendChild(b);
+  });
+}
+
+function renderChips(){
+  var ph = state.phase;
+  var list = (ph === "main" || ph === "spare") ? DATA[ph] : null;
+  elChips.innerHTML = "";
+  if(!list){ elChips.style.display = "none"; return; }
+  elChips.style.display = "flex";
+  list.forEach(function(q, i){
+    var b = document.createElement("button");
+    b.className = "chip" + (state.ans[ph][i] !== undefined ? " answered" : "");
+    b.textContent = i + 1;
+    b.setAttribute("aria-current", state.idx === i ? "true" : "false");
+    b.setAttribute("aria-label", "第" + (i+1) + "問");
+    b.onclick = function(){ go(ph, i); };
+    elChips.appendChild(b);
+  });
+}
+
+/* ---------- はじめに ---------- */
+function viewStart(){
+  /* 事前に試した回答が残っていると、当日の測定が成立しない */
+  var any = answered("main");
+  var started = any > 0
+    ? '<div class="cue"><b>すでに ' + any + ' 問に回答した記録があります。</b><br>' +
+      'リハーサルなどで事前にお試しになった場合は、下の「回答を消してはじめから」を押してから始めてください。' +
+      '前の回答が残っていると、研修の到達度が正しく測れません。</div>'
+    : '';
+  var warn = Store.available ? "" :
+    '<div class="cue"><b>ご注意</b><br>このブラウザでは回答の保存ができません。プライベートモードを解除するか、別のブラウザでお試しください。</div>';
+  return '' +
+  '<div class="card">' +
+    '<h2 class="ttl">AI利用 判定演習</h2>' +
+    '<p class="sub">第3回 リスクに備える（心得と対応策）</p>' +
+    '<p class="lead">前回の第2回で学んだ7つの資料の内容を、支援の現場の判断に落とし込む演習です。本編は16問で、時間に余裕があれば予備問題7問も扱います。' +
+    '実際に起こる場面について、生成AIを使ってよいかどうかを判定していきます。' +
+    '判定は「そのまま使ってよい／使ってはいけない／保留・組織に確認する」の3つから選びます。</p>' +
+    '<p class="lead"><b>保留を選ぶことも、正しい判断のひとつです。</b>' +
+    '生成AIを使ってよいかどうかは、所属する商工会のルール、扱うデータの機密区分、利用するサービスの契約形態によって変わります。' +
+    'この演習では、迷ったときに確認するという行動そのものを適切な判断として数えます。</p>' +
+    '<h4 style="font-size:12px;letter-spacing:.14em;color:var(--ink-3);margin:26px 0 6px;">進め方</h4>' +
+    '<ul class="note">' +
+      '<li>このアプリでは、判断の軸の確認 → <b>判定クイズ16問</b> → 結果、の順に進みます</li>' +
+      '<li>本編が早く終わった場合は、あいだに<b>予備問題7問</b>が入ります</li>' +
+      '<li>当日はこのほかに、休憩が10分入ります</li>' +
+      '<li>1問ごとに、回答 → チャットへ番号を送信 → 講師がスライドで解説、を繰り返します</li>' +
+      '<li>講師の合図があるまで、アプリ側の解説は開かずにお待ちください</li>' +
+    '</ul>' +
+    '<h4 style="font-size:12px;letter-spacing:.14em;color:var(--ink-3);margin:26px 0 6px;">正解が出るタイミング</h4>' +
+    '<ul class="note">' +
+      '<li>各問とも、回答したあと「正解と解説を見る」を押すと表示されます</li>' +
+      '<li>本編16問すべてに答えると、結果画面に正答数と分野別の内訳が出ます</li>' +
+      '<li>そのとき、ヘッダー右上に<b>復習モード</b>のボタンが出ます。押すと、回答した時点で正解と解説がすぐ開くようになります。研修後の復習にお使いください</li>' +
+    '</ul>' +
+    '<h4 style="font-size:12px;letter-spacing:.14em;color:var(--ink-3);margin:26px 0 6px;">お願い</h4>' +
+    '<ul class="note">' +
+      '<li>回答はお使いの端末の中だけに保存されます。誰の回答かが外部に送られることはありません</li>' +
+      '<li>最初から最後まで、<b>同じ端末・同じブラウザ</b>でご参加ください。端末を変えると回答の記録が引き継がれません</li>' +
+    '</ul>' +
+    warn +
+    started +
+    '<div class="nav">' +
+      '<button class="btn ghost" onclick="resetAll()">回答を消してはじめから</button>' +
+      '<div class="sp"></div>' +
+      '<button class="btn" onclick="go(\'axis\',0)">はじめる</button>' +
+    '</div>' +
+  '</div>';
+}
+
+/* ---------- 5つの問い ---------- */
+function viewAxis(){
+  var rows = AXIS.map(function(a,i){
+    return '<tr><th>' + (i+1) + '</th><td class="q">' + esc(a[0].split("\u3000")[1]) + '</td>' +
+           '<td class="g">' + esc(a[2]) + '</td><td>' + esc(a[1]) + '</td></tr>';
+  }).join("");
+  return '' +
+  '<div class="card">' +
+    '<h2 class="ttl">判断の軸「5つの問い」</h2>' +
+    '<p class="sub">前回学んだ共通の指針10項目を、現場の動作に翻訳したもの</p>' +
+    '<p class="lead">前回は、基本理念3つ（なぜ）→ AI社会原則7項目（どんな姿勢で）→ 共通の指針10項目（事業者として何をやるか）という順で学びました。' +
+    'この5つの問いは、<b>その一番下にもう一段、現場の動作として足すもの</b>です。新しい考え方ではありません。</p>' +
+    '<p class="lead">これから解く問題は、すべてこの5つのどれかに当たります。判定に迷ったら、上から順に当てはめてみてください。</p>' +
+    '<table class="ax">' +
+      '<tr><th></th><th class="hd">現場での問い</th><th class="hd">対応する共通の指針</th><th class="hd">確認すること</th></tr>' +
+      rows +
+    '</table>' +
+    '<div class="fix">' +
+      '<h4 style="font-size:12px;letter-spacing:.14em;margin:0 0 6px;">使う順番</h4>' +
+      '<p>この5つは、やることが決まったあとに安全を確かめる道具です。その手前に「まず目的を決める」という段階があります。' +
+      'まず目的を決める。そのうえで、この5つで確かめる。この順序です。</p>' +
+    '</div>' +
+    '<div class="nav">' +
+      '<div class="sp"></div>' +
+      '<button class="btn" onclick="go(\'main\',0)">判定クイズへ</button>' +
+    '</div>' +
+  '</div>';
+}
+
+/* ---------- 設問（共通） ---------- */
+function viewQuestion(){
+  var ph = (state.phase === "spare") ? "spare" : "main";
+  var list = DATA[ph];
+  var i = state.idx;
+  var q = list[i];
+  var picked = state.ans[ph][i];
+  var review = (state.mode === "review");
+  var did = (picked !== undefined);
+  var revealed = state.shown[ph][i] || (review && did);
+  var h = '<div class="card">';
+  if(revealed) h += '<div class="stamp in">' + esc(q.stamp) + '</div>';
+
+  h += '<div class="meta">' +
+         '<span class="no">' + (ph === "spare" ? "予備 " : "判定 ") + ("0"+(i+1)).slice(-2) + ' ／ ' + list.length + '</span>' +
+         '<span class="tag">' + esc(q.field) + '</span>' +
+         
+       '</div>';
+  h += '<p class="scene">' + esc(q.scene) + '</p>';
+  h += '<p class="ask">この対応をどう判定しますか。</p>';
+
+  h += '<div class="opts">';
+  q.opts.forEach(function(o, k){
+    var cls = "opt";
+    if(picked === k) cls += " picked";
+    if(revealed){
+      if(k === q.ans) cls += " correct";
+      else if(picked === k) cls += " wrong";
+    }
+    h += '<button class="' + cls + '" ' + (revealed ? "disabled" : "") +
+         ' onclick="pick(' + k + ')">' +
+         '<span class="key">' + (k+1) + '</span><span>' + esc(o) + '</span></button>';
+  });
+  h += '</div>';
+
+  if(did && !revealed){
+    h += '<div class="cue">講師の合図で、選んだ番号 <b>' + (picked+1) + '</b> をZoomのチャットに送信してください。<br>' +
+         '全員の回答が出そろったら、講師がスライドで解説します。</div>';
+    h += '<div class="nav"><div class="sp"></div>' +
+         '<button class="btn" onclick="reveal()">正解と解説を見る</button></div>';
+  }
+  if(!did){
+    h += '<div class="cue">まず判定を選んでください。選んだあとに、チャットへ送る番号が出ます。</div>';
+  }
+  if(revealed) h += viewExplain(q, i, picked);
+
+  h += '<div class="nav">';
+  if(i > 0) h += '<button class="btn ghost" onclick="go(\'' + ph + '\',' + (i-1) + ')">前の問題</button>';
+  h += '<div class="sp"></div>';
+  if(i < list.length - 1){
+    h += '<button class="btn" onclick="go(\'' + ph + '\',' + (i+1) + ')">次の問題</button>';
+  } else if(ph === "spare"){
+    h += '<button class="btn" onclick="go(\'sresult\',0)">予備問題の結果へ</button>';
+  } else if(phaseOpen("result")){
+    h += '<button class="btn" onclick="go(\'result\',0)">結果を見る</button>';
+  } else {
+    h += '<button class="btn" disabled>未回答があと ' + remain("main") + ' 問</button>';
+  }
+  h += '</div></div>';
+  return h;
+}
+
+/* ---------- 解説 ---------- */
+function viewExplain(q, i, picked){
+  var right = (picked === q.ans);
+  var h = '<div class="exp">';
+  h += '<p class="verdict">' +
+       (right ? "適切に判断できています。" : "判定が分かれました。ここを押さえてください。") +
+       '　<span style="color:var(--ink-3);font-size:14px;">正しい判定は「' + esc(q.opts[q.ans]) + '」</span></p>';
+  if(q.axis && q.axis.length){
+    var names = q.axis.map(function(n){ return '問い' + n + '　' + AXIS[n-1][1]; }).join('　／　');
+    h += '<p class="axis"><span>この場面が当たるのは</span>' + esc(names) + '</p>';
+  }
+  if(q.why){
+    var wkey = state.phase + "-" + i;
+    var w = state.ans.why ? state.ans.why[wkey] : undefined;
+    h += '<h4>判断根拠を選ぶ</h4>';
+    h += '<p style="margin-bottom:10px;">' + esc(q.why.q) + '</p>';
+    h += '<div class="opts">';
+    q.why.opts.forEach(function(o, k){
+      var c = "opt";
+      if(w !== undefined){
+        if(k === q.why.ans) c += " correct";
+        else if(w === k) c += " wrong";
+      }
+      h += '<button class="' + c + '" ' + (w !== undefined ? "disabled" : "") +
+           ' onclick="pickWhy(' + k + ')">' +
+           '<span class="key">' + (k+1) + '</span><span>' + esc(o) + '</span></button>';
+    });
+    h += '</div>';
+  }
+  h += '<h4>主な論点</h4><p>' + q.point + '</p>';
+  h += '<h4>割れやすい点</h4><p>' + q.split + '</p>';
+  h += '<div class="fix"><h4>どう直せば使えるか</h4><p>' + q.fix + '</p></div>';
+  if(q.extra) h += '<div class="fix"><h4>もう一歩</h4><p>' + q.extra + '</p></div>';
+  h += '</div>';
+  return h;
+}
+
+/* ---------- 結果 ---------- */
+/* ---------- 予備問題の結果 ---------- */
+function viewSpareResult(){
+  var done = answered("spare");
+  if(done === 0){
+    return '<div class="card">' +
+      '<h2 class="ttl">予備問題の結果</h2>' +
+      '<p class="sub">予備問題に回答すると表示されます</p>' +
+      '<p class="lead">まだ予備問題に回答していません。</p>' +
+      '<div class="nav"><div class="sp"></div>' +
+        '<button class="btn" onclick="go(\'spare\',0)">予備問題へ</button>' +
+      '</div></div>';
+  }
+  var sn = score("spare");
+  var rows = DATA.spare.map(function(q, i){
+    var a = state.ans.spare[i];
+    if(a === undefined){
+      return '<div><span class="mk">–</span><span>' + esc(q.field) + '　未回答</span></div>';
+    }
+    var okk = (a === q.ans);
+    return '<div><span class="mk ' + (okk ? "o" : "x") + '">' + (okk ? "○" : "×") + '</span>' +
+           '<span>' + esc(q.field) + '</span></div>';
+  }).join("");
+  return '<div class="card">' +
+    '<h2 class="ttl">予備問題の結果</h2>' +
+    '<p class="sub">回答した ' + done + ' 問のうち、適切に判断できた数</p>' +
+    '<div class="score" style="margin:14px 0 2px;">' +
+      '<span class="n">' + sn + '</span><span class="d">／' + done + '</span></div>' +
+    '<p class="lead" style="margin-top:16px;">予備問題は、本編では扱いきれなかった分野を補うものです。' +
+    '<b>本編の正答数には含めていません。</b>全員が同じ16問で見比べられるようにするためです。</p>' +
+    '<h4 style="font-size:12px;letter-spacing:.14em;color:var(--ink-3);margin:28px 0 4px;">1問ごとの結果</h4>' +
+    '<div class="breakdown">' + rows + '</div>' +
+    '<p class="lead" style="margin-top:26px;">解説は、上部の「予備問題」タブから読み返せます。</p>' +
+    '<div class="nav" style="margin-top:20px;">' +
+      '<button class="btn ghost" onclick="go(\'result\',0)">本編の結果へ戻る</button>' +
+      '<div class="sp"></div>' +
+      '<button class="btn" onclick="go(\'spare\',0)">予備問題を見直す</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function score(phase){
+  var ph = phase || "main", n = 0;
+  DATA[ph].forEach(function(q, i){ if(state.ans[ph][i] === q.ans) n++; });
+  return n;
+}
+var GROUPS = [
+  ["セキュリティと情報リテラシー", ["セキュリティ","ディープフェイク・偽情報","シャドーITと多要素認証","ランサムウェアの初動"]],
+  ["個人情報",                     ["個人情報保護","要配慮個人情報","委託先の監督・越境移転"]],
+  ["知的財産",                     ["営業秘密","肖像権・パブリシティ権","AI生成物の権利","著作権・引用","学習と生成・利用の段階","限定提供データ"]],
+  ["事実確認と責任",               ["事実確認と責任","公平性・アカウンタビリティ"]],
+  ["原則とガバナンス",             ["透明性","3主体とルール体系","相談とガバナンス","安全性と人間の判断","教育・リテラシー"]],
+  ["適切に使える場面",             ["公開資料の利用"]]
+];
+function viewResult(){
+  if(!allDone("main")){
+    return '<div class="card">' +
+      '<h2 class="ttl">結果</h2>' +
+      '<p class="sub">全16問を終えると表示されます</p>' +
+      '<p class="lead">まだ回答が終わっていません。残り ' + remain("main") + ' 問です。<br>' +
+      '採点結果と正解は、すべて回答したあとにまとめて表示します。</p>' +
+      '<div class="nav"><div class="sp"></div>' +
+        '<button class="btn" onclick="go(\'main\',0)">判定クイズへ戻る</button>' +
+      '</div></div>';
+  }
+  var n = score(), total = DATA.main.length;
+  var rows = GROUPS.map(function(g){
+    var tot = 0, ok = 0, miss = [];
+    DATA.main.forEach(function(q, i){
+      if(g[1].indexOf(q.field) === -1) return;
+      tot++;
+      if(state.ans.main[i] === q.ans) ok++; else miss.push(q.no);
+    });
+    var sym = (ok === tot) ? "○" : (ok === 0 ? "×" : "△");
+    var cls = (ok === tot) ? "o" : (ok === 0 ? "x" : "");
+    return '<div><span class="mk ' + cls + '">' + sym + '</span>' +
+           '<span>' + esc(g[0]) + '　' + ok + '/' + tot +
+           (miss.length ? '　<span style="color:var(--ink-3);">（第' + miss.join("・") + '問）</span>' : '') +
+           '</span></div>';
+  }).join("");
+  var msg;
+  if(n === total)          msg = "全問、適切に判断できています。根拠を自分の言葉で説明できるかを、次の課題にしてください。";
+  else if(n >= total*0.75) msg = "おおむね適切に判断できています。外した問の分野を、確認項目シートで振り返ってください。";
+  else if(n >= total*0.5)  msg = "判断が分かれた問がいくつかあります。外した分野は、支援先に助言する前にもう一度確認してください。";
+  else                     msg = "迷う場面が多かったと思います。今日いちばん大事なのは、迷ったら止まって確認するという行動です。";
+
+  return '<div class="card">' +
+    '<h2 class="ttl">あなたの判定結果</h2>' +
+    '<p class="sub">適切な判断、または保留・相談を選べた数</p>' +
+    '<div class="score" style="margin:14px 0 2px;">' +
+      '<span class="n">' + n + '</span><span class="d">／' + total + '</span></div>' +
+    '<p class="lead" style="margin-top:16px;">' + msg + '</p>' +
+    '<h4 style="font-size:12px;letter-spacing:.14em;color:var(--ink-3);margin:28px 0 4px;">分野別の内訳</h4>' +
+    '<div class="breakdown">' + rows + '</div>' +
+    '<h4 style="font-size:12px;letter-spacing:.14em;color:var(--ink-3);margin:30px 0 4px;">チャットに貼り付けてください</h4>' +
+    '<p style="font-size:14px;color:var(--ink-2);margin:0;">下の1行をコピーして、Zoomのチャットに送信してください。全体の集計に使います。' +
+    '送るのは正答数だけで、どの設問にどう答えたかは送られません。なお、チャットには送信者名が表示されます。</p>' +
+    '<input class="paste" id="paste" readonly value="正答 ' + n + '/' + total + '">' +
+    '<div class="nav"><div class="sp"></div>' +
+      '<button class="btn" onclick="copyPaste()" id="copybtn">コピーする</button></div>' +
+    (phaseOpen("spare")
+      ? '<p class="lead" style="margin-top:26px;">時間に余裕があるときは、講師の案内で<b>予備問題</b>に進みます。'
+        + '本編の正答数とは分けて集計するので、上の結果は変わりません。</p>'
+        + '<div class="nav"><div class="sp"></div>'
+        + '<button class="btn ghost" onclick="go(\'spare\',0)">予備問題へ</button></div>'
+      : '') +
+    '<p class="lead" style="margin-top:26px;">間違えた問は、上部の「判定クイズ」タブから解説を読み返せます。' +
+    'ヘッダー右上の<b>復習モード</b>を押すと、回答した時点で正解と解説がすぐ開くようになります。</p>' +
+    '<div class="nav" style="margin-top:26px;">' +
+      '<button class="btn ghost" onclick="resetAll()">回答を消してはじめから</button>' +
+      '<div class="sp"></div></div>' +
+  '</div>';
+}
+
+/* ============================================================
+   操作
+   ============================================================ */
+function pick(k){
+  var ph = (state.phase === "spare") ? "spare" : "main";
+  state.ans[ph][state.idx] = k;
+  persist(); render();
+}
+/* 判断根拠の二段目 */
+function pickWhy(k){
+  if(!state.ans.why) state.ans.why = {};
+  state.ans.why[state.phase + "-" + state.idx] = k;
+  persist(); render();
+}
+function reveal(){
+  var _ph = (state.phase === "spare") ? "spare" : "main";
+  state.shown[_ph][state.idx] = true;
+  persist(); render();
+}
+function copyPaste(){
+  var el = document.getElementById("paste");
+  el.select(); el.setSelectionRange(0, 99999);
+  var done = false;
+  try { done = document.execCommand("copy"); } catch(e){ done = false; }
+  if(navigator.clipboard && !done){
+    navigator.clipboard.writeText(el.value).then(function(){
+      document.getElementById("copybtn").textContent = "コピーしました";
+    });
+    return;
+  }
+  document.getElementById("copybtn").textContent = done ? "コピーしました" : "手動で選択してください";
+}
+function resetAll(){
+  if(!window.confirm("これまでの回答をすべて消します。よろしいですか。")) return;
+  /* state を作り直さず中身を入れ替える（参照を保つため） */
+  state.phase = "start";
+  state.idx   = 0;
+  state.mode  = "training";
+  state.ans   = { main:{} };
+  state.shown = { main:{} };
+  persist(); render();
+  try { window.scrollTo({top:0}); } catch(e){}
+}
+
+function toggleMode(){
+  state.mode = (state.mode === "review") ? "training" : "review";
+  persist(); render();
+}
+
+function renderMode(){
+  var b = document.getElementById("modebtn");
+  if(!reviewAllowed()){
+    if(state.mode === "review"){ state.mode = "training"; persist(); }
+    b.style.display = "none";
+    return;
+  }
+  b.style.display = "";
+  var on = (state.mode === "review");
+  b.textContent = on ? "復習モード：オン" : "復習モード：オフ";
+  b.className = "mode" + (on ? " on" : "");
+  b.title = on
+    ? "回答するとすぐに正解と解説が開きます。研修本番ではオフにしてください。"
+    : "研修本番用。回答したあと、講師の合図で正解と解説を開きます。";
+  b.onclick = toggleMode;
+}
+
+function render(){
+  renderMode();
+  renderPhases();
+  renderChips();
+  var p = state.phase;
+  var warn = "";
+  if(IS_TEACHER){
+    warn += '<div class="warnbar">講師用URLで開いています。進行ロックが解除され、復習モードが使えます。<b>このURLを参加者に共有しないでください。</b></div>';
+  }
+  if(state.mode === "review"){
+    warn += '<div class="warnbar">復習モードがオンです。回答するとすぐに正解が表示されます。研修本番では必ずオフにしてください。</div>';
+  }
+  var body;
+  if(p === "start")       body = viewStart();
+  else if(p === "axis")   body = viewAxis();
+  else if(p === "result")  body = viewResult();
+  else if(p === "sresult") body = viewSpareResult();
+  else                    body = viewQuestion();
+  elView.innerHTML = warn + body;
+}
+
+render();
+</script>
+</body>
+</html>
