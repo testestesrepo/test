@@ -318,7 +318,7 @@
 /* 教材を更新したら、この値を1つ上げること。
    前の版の回答が残ったまま本番に入るのを防ぐため、
    保存キーにバージョンを含め、古いキーは読み込み時に捨てる。 */
-var APP_VERSION = "v13";
+var APP_VERSION = "v14";
 
 var Store = (function(){
   var mem = {};
@@ -656,7 +656,15 @@ var state = {
   ans:   saved.ans   || { main:{}, spare:{}, why:{} },
   shown: saved.shown || { main:{}, spare:{} }
 };
-if(!state.ans || !state.ans.main) state.ans = { main:{} };
+/* 保存データが欠けていても、参照先が必ず存在するように整える。
+   ここが欠けると renderPhases → phaseOpen → answered で例外になり、画面全体が止まる */
+function ensureShape(){
+  if(!state.ans)   state.ans = {};
+  if(!state.shown) state.shown = {};
+  ["main","spare","why"].forEach(function(k){ if(!state.ans[k])   state.ans[k]   = {}; });
+  ["main","spare"].forEach(function(k){        if(!state.shown[k]) state.shown[k] = {}; });
+}
+ensureShape();
 if(!state.shown) state.shown = { main:{} };
 
 function persist(){
@@ -665,8 +673,9 @@ function persist(){
 
 /* 未回答の工程を飛ばせないようにする（講師用URLでは解除） */
 function answered(phase){
+  var a = (state.ans && state.ans[phase]) || {};
   var n = 0;
-  DATA[phase].forEach(function(q, i){ if(state.ans[phase][i] !== undefined) n++; });
+  DATA[phase].forEach(function(q, i){ if(a[i] !== undefined) n++; });
   return n;
 }
 function allDone(phase){ return answered(phase) === DATA[phase].length; }
@@ -1061,8 +1070,8 @@ function resetAll(){
   state.phase = "start";
   state.idx   = 0;
   state.mode  = "training";
-  state.ans   = { main:{} };
-  state.shown = { main:{} };
+  state.ans   = { main:{}, spare:{}, why:{} };
+  state.shown = { main:{}, spare:{} };
   persist(); render();
   try { window.scrollTo({top:0}); } catch(e){}
 }
@@ -1090,6 +1099,7 @@ function renderMode(){
 }
 
 function render(){
+  ensureShape();
   renderMode();
   renderPhases();
   renderChips();
